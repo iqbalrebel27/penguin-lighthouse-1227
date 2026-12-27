@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Pedal-Powered Night Shift.
 
-A giant sleepy penguin pedals a stationary bicycle on the shore. A golden
-belt runs from his chainring across to the pulley of a truly tiny
-lighthouse, so its lamp only shines because he keeps pedalling all night
-for the little boats asleep on the sea.
+A sleepy penguin pedals a stationary bicycle on the shore. A thick golden
+belt runs from his chainring to the pulley beside the lamp of a small
+red-and-white lighthouse, so the lamp only shines because he keeps
+pedalling all night for the little boats asleep in its beam.
 
 Stdlib only: a small scanline rasterizer, supersampled 2x, PNG via zlib.
 Writes entry.png into $MAKEFUN_OUTPUT_DIR (fallback /output).
@@ -49,7 +49,6 @@ def _span(y, x0, x1, color, alpha):
 
 
 def vgrad(y0, y1, top, bottom):
-    """Vertical gradient band across the full width (1024-space y)."""
     y0, y1 = int(y0 * S), int(y1 * S)
     for y in range(max(0, y0), min(H, y1)):
         t = (y - y0) / max(1, (y1 - y0))
@@ -60,7 +59,6 @@ def vgrad(y0, y1, top, bottom):
 
 
 def poly(points, color, alpha=255):
-    """Scanline polygon fill. Points in 1024-space."""
     pts = [(x * S, y * S) for x, y in points]
     ys = [p[1] for p in pts]
     y_lo, y_hi = int(min(ys)), int(max(ys))
@@ -146,7 +144,6 @@ def bezier(p0, p1, p2, p3, width, color, alpha=255):
 
 
 def tapered_bezier(p0, p1, p2, p3, w0, w1, color, alpha=255):
-    """Smooth ribbon stroke whose width eases from w0 to w1 (scarf tails)."""
     for i in range(49):
         t = i / 48
         x, y = _bez(p0, p1, p2, p3, t)
@@ -155,7 +152,7 @@ def tapered_bezier(p0, p1, p2, p3, w0, w1, color, alpha=255):
 
 
 def glow(cx, cy, r, color, max_alpha, ry_scale=1.0):
-    """Per-pixel radial glow with a smooth (1-t)^2 falloff: no banding."""
+    """Per-pixel radial glow, smooth (1-t)^2 falloff: no banding."""
     cx, cy, r = cx * S, cy * S, r * S
     ry = r * ry_scale
     x0, x1 = max(0, int(cx - r)), min(W - 1, int(cx + r))
@@ -187,7 +184,8 @@ def beam(lamp, top_pt, bot_pt, color, max_alpha):
     pts = [(lamp[0] * S, lamp[1] * S),
            (top_pt[0] * S, top_pt[1] * S),
            (bot_pt[0] * S, bot_pt[1] * S)]
-    reach = math.hypot(top_pt[0] - lamp[0], top_pt[1] - lamp[1]) * S
+    reach = max(math.hypot(top_pt[0] - lamp[0], top_pt[1] - lamp[1]),
+                math.hypot(bot_pt[0] - lamp[0], bot_pt[1] - lamp[1])) * S
     y_lo = int(min(p[1] for p in pts))
     y_hi = int(max(p[1] for p in pts))
     for y in range(max(0, y_lo), min(H - 1, y_hi) + 1):
@@ -210,8 +208,8 @@ def beam(lamp, top_pt, bot_pt, color, max_alpha):
 
 # ---------------------------------------------------------------- palette
 NAVY_TOP = (7, 17, 40)
-NAVY_HOR = (30, 64, 104)
-SEA_TOP = (17, 84, 104)
+NAVY_HOR = (32, 68, 110)
+SEA_TOP = (18, 88, 108)
 SEA_BOT = (6, 36, 56)
 GOLD = (255, 216, 110)
 GOLD_DEEP = (242, 176, 58)
@@ -219,10 +217,10 @@ CREAM = (255, 244, 216)
 RED = (232, 64, 54)
 RED_DARK = (186, 44, 42)
 PENGUIN = (20, 30, 46)
-PENGUIN_LT = (42, 58, 78)
+PENGUIN_LT = (46, 64, 86)
 ORANGE = (248, 148, 52)
-ROCK = (36, 50, 70)
-ROCK_LT = (56, 76, 100)
+ROCK = (34, 48, 68)
+ROCK_LT = (58, 80, 104)
 WOOD = (128, 86, 54)
 TEAL = (36, 172, 182)
 INK = (10, 16, 28)
@@ -236,219 +234,225 @@ def star(x, y, r, alpha=200):
 
 
 def boat(cx, cy, scale, hull, flip=False):
-    """One little boat asleep in the beam: sail draped like a blanket."""
+    """One little boat asleep in the beam: sail draped like a blanket,
+    closed eye on the hull. Bold shapes only, readable at 96px."""
     f = -1 if flip else 1
     s = scale
-    ellipse(cx, cy + 40 * s, 52 * s, 7 * s, GOLD, 130)
-    line(cx, cy - 6 * s, cx, cy - 104 * s, 8 * s, WOOD)
-    poly([(cx + 5 * f * s, cy - 100 * s), (cx + 64 * f * s, cy - 14 * s),
-          (cx + 5 * f * s, cy - 12 * s)], CREAM)
-    poly([(cx - 5 * f * s, cy - 92 * s), (cx - 44 * f * s, cy - 12 * s),
-          (cx - 5 * f * s, cy - 12 * s)], (236, 218, 184))
-    poly([(cx, cy - 104 * s), (cx + 28 * f * s, cy - 95 * s),
-          (cx, cy - 88 * s)], RED)
-    poly([(cx - 72 * s, cy - 14 * s), (cx + 72 * s, cy - 14 * s),
-          (cx + 48 * s, cy + 28 * s), (cx - 48 * s, cy + 28 * s)], hull)
-    poly([(cx - 72 * s, cy - 14 * s), (cx + 72 * s, cy - 14 * s),
-          (cx + 68 * s, cy - 2 * s), (cx - 68 * s, cy - 2 * s)], CREAM)
-    arc(cx + 28 * f * s, cy + 2 * s, 14 * s, 15, 165, 6 * s, INK)
-    circle(cx + 50 * f * s, cy + 13 * s, 8 * s, (240, 150, 130), 170)
+    ellipse(cx, cy + 44 * s, 58 * s, 8 * s, GOLD, 140)      # light pool
+    line(cx, cy - 8 * s, cx, cy - 112 * s, 9 * s, WOOD)    # mast
+    # blanket sail: big cream triangle with a scalloped hem
+    poly([(cx + 6 * f * s, cy - 108 * s), (cx + 70 * f * s, cy - 16 * s),
+          (cx + 6 * f * s, cy - 14 * s)], CREAM)
+    poly([(cx - 6 * f * s, cy - 98 * s), (cx - 48 * f * s, cy - 14 * s),
+          (cx - 6 * f * s, cy - 14 * s)], (236, 218, 184))
+    for k in range(4):                                       # blanket hem
+        circle(cx + (16 + 15 * k) * f * s, cy - 15 * s, 8 * s, CREAM)
+    poly([(cx, cy - 112 * s), (cx + 30 * f * s, cy - 102 * s),
+          (cx, cy - 94 * s)], RED)                           # pennant
+    # hull
+    poly([(cx - 78 * s, cy - 16 * s), (cx + 78 * s, cy - 16 * s),
+          (cx + 52 * s, cy + 32 * s), (cx - 52 * s, cy + 32 * s)], hull)
+    poly([(cx - 78 * s, cy - 16 * s), (cx + 78 * s, cy - 16 * s),
+          (cx + 74 * s, cy - 2 * s), (cx - 74 * s, cy - 2 * s)], CREAM)
+    arc(cx + 30 * f * s, cy + 4 * s, 15 * s, 15, 165, 7 * s, INK)
+    circle(cx + 54 * f * s, cy + 15 * s, 9 * s, (240, 150, 130), 175)
+
 
 
 def draw():
     # ---- sky & sea ------------------------------------------------------
-    vgrad(0, 700, NAVY_TOP, NAVY_HOR)
-    vgrad(700, 1024, SEA_TOP, SEA_BOT)
+    vgrad(0, 720, NAVY_TOP, NAVY_HOR)
+    vgrad(720, 1024, SEA_TOP, SEA_BOT)
 
     seed = 987654
-    for _ in range(80):
+    for _ in range(70):
         seed = (seed * 1103515245 + 12345) % (2 ** 31)
         x = seed % 1024
         seed = (seed * 1103515245 + 12345) % (2 ** 31)
-        y = seed % 620
-        if x < 620 and y > 90:            # keep the penguin's sky clean
+        y = seed % 600
+        if x < 560 and y > 140:          # keep the penguin's sky clean
+            continue
+        if 600 < x < 860 and y > 160:    # and the lighthouse's
             continue
         star(x, y, 2 + seed % 3, 110 + seed % 110)
-    star(905, 105, 11, 235)
-    star(650, 80, 9, 220)
-    star(70, 90, 9, 220)
+    star(905, 95, 11, 235)
+    star(585, 75, 9, 220)
 
-    # small sleepy crescent, top-right, clear of the hero
-    circle(952, 210, 32, CREAM)
-    arc(952, 206, 13, 18, 162, 5, (150, 132, 96))
+    # sleepy full moon, top-left, clear of both heroes
+    glow(92, 102, 78, CREAM, 42)
+    circle(92, 102, 32, CREAM)
+    arc(92, 100, 13, 18, 162, 5, (150, 132, 96))
+    circle(74, 116, 7, (240, 180, 150), 140)
 
-    # smooth pale halo so the dark giant reads against the navy
-    glow(330, 500, 460, (140, 185, 228), 74, ry_scale=1.12)
+    # pale halo so the dark penguin reads against the navy
+    glow(295, 500, 400, (140, 185, 228), 66, ry_scale=1.1)
 
-    # ---- shore (left) + tiny island (right) ------------------------------
-    poly([(0, 1024), (0, 800), (180, 768), (430, 782), (600, 840),
-          (640, 1024)], ROCK)
-    poly([(0, 800), (180, 768), (430, 782), (600, 840), (520, 905),
-          (200, 925), (0, 900)], ROCK_LT)
-    # island knoll the tiny lighthouse stands on
-    poly([(692, 780), (892, 780), (852, 872), (732, 872)], ROCK)
-    ellipse(792, 792, 118, 62, ROCK)
-    ellipse(792, 772, 104, 46, ROCK_LT)
-    for x, y, w in ((700, 822, 40), (888, 828, 44), (792, 856, 52)):
+    # gentle sea sparkle (kept sparse: no clutter)
+    for x, y, w in ((660, 880, 34), (920, 905, 40), (760, 975, 30),
+                    (965, 975, 34), (620, 960, 26)):
+        ellipse(x, y, w, 5, (170, 215, 225), 90)
+
+    # ---- shore (left) + island (right) ------------------------------------
+    poly([(0, 1024), (0, 892), (220, 852), (520, 876), (625, 940),
+          (605, 1024)], ROCK)
+    poly([(0, 892), (220, 852), (520, 876), (625, 940), (500, 968),
+          (180, 962), (0, 946)], ROCK_LT)
+    ellipse(730, 782, 158, 76, ROCK)                 # lighthouse island
+    ellipse(730, 756, 142, 52, ROCK_LT)
+    for x, y, w in ((600, 828, 44), (862, 834, 46), (730, 858, 56)):
         ellipse(x, y, w, 7, (190, 225, 230), 110)
 
-    # ---- TINY lighthouse --------------------------------------------------
-    tx, top_y, bot_y = 792, 512, 756          # tower only 270 tall
+    # ---- lighthouse: the anchor. Small next to the penguin, but a bold
+    # red-and-white tower with a big lit lamp room, readable at 96px. ------
+    tx, top_y, bot_y = 730, 400, 762
     def half(y):
-        return 30 + (y - top_y) / (bot_y - top_y) * 14
-    for y0, y1, c in ((512, 574, RED), (574, 636, CREAM),
-                       (636, 698, RED), (698, 756, CREAM)):
+        return 54 + (y - top_y) / (bot_y - top_y) * 20
+    for y0, y1, c in ((400, 491, RED), (491, 582, CREAM),
+                       (582, 673, RED), (673, 762, CREAM)):
         poly([(tx - half(y0), y0), (tx + half(y0), y0),
               (tx + half(y1), y1), (tx - half(y1), y1)], c)
-    poly([(tx + 8, top_y), (tx + half(top_y), top_y),
-          (tx + half(bot_y), bot_y), (tx + 12, bot_y)], GOLD, 30)
-    poly([(tx - half(top_y), top_y), (tx - 12, top_y),
-          (tx - 16, bot_y), (tx - half(bot_y), bot_y)], INK, 34)
-    circle(tx, 605, 13, INK)
-    circle(tx, 605, 9, GOLD)
-    poly([(tx - 16, 756), (tx - 16, 712), (tx, 696), (tx + 16, 712),
-          (tx + 16, 756)], (74, 48, 40))
-    # gallery + lamp room + roof
-    poly([(tx - 48, 512), (tx + 48, 512), (tx + 42, 496), (tx - 42, 496)],
-         (38, 52, 72))
-    poly([(tx - 34, 496), (tx + 34, 496), (tx + 30, 438), (tx - 30, 438)],
+    poly([(tx + 16, top_y), (tx + half(top_y), top_y),
+          (tx + half(bot_y), bot_y), (tx + 20, bot_y)], GOLD, 34)
+    poly([(tx - half(top_y), top_y), (tx - 18, top_y),
+          (tx - 24, bot_y), (tx - half(bot_y), bot_y)], INK, 36)
+    ring(tx, 536, 19, 7, INK)                        # lit window
+    circle(tx, 536, 15, GOLD)
+    poly([(tx - 23, 762), (tx - 23, 706), (tx, 686), (tx + 23, 706),
+          (tx + 23, 762)], (74, 48, 40))             # door
+    circle(tx + 12, 730, 4, GOLD)
+    # gallery + big lamp room + roof
+    poly([(tx - 82, 400), (tx + 82, 400), (tx + 74, 380), (tx - 74, 380)],
+         (74, 92, 116))
+    poly([(tx - 58, 380), (tx + 58, 380), (tx + 52, 292), (tx - 52, 292)],
          (52, 66, 88))
-    poly([(tx - 26, 490), (tx + 26, 490), (tx + 23, 444), (tx - 23, 444)],
+    poly([(tx - 47, 372), (tx + 47, 372), (tx + 42, 300), (tx - 42, 300)],
          GOLD)
-    lamp = (tx, 467)
-    circle(lamp[0], lamp[1], 17, (255, 248, 220))
-    line(tx, 444, tx, 490, 5, (52, 66, 88))
-    poly([(tx - 42, 440), (tx + 42, 440), (tx, 388)], RED_DARK)
-    poly([(tx, 388), (tx + 42, 440), (tx + 12, 440)], RED)
-    circle(tx, 382, 7, GOLD)
+    lamp = (tx, 336)
+    circle(lamp[0], lamp[1], 33, (255, 248, 220))
+    line(tx - 47, 336, tx + 47, 336, 6, (52, 66, 88))
+    line(tx, 300, tx, 372, 6, (52, 66, 88))
+    poly([(tx - 76, 296), (tx + 76, 296), (tx, 202)], RED_DARK)
+    poly([(tx, 202), (tx + 76, 296), (tx + 20, 296)], RED)
+    circle(tx, 194, 9, GOLD)
 
-    # beam: one bold smooth triangle down to the sleeping boat
-    beam(lamp, (1024, 600), (1024, 1024), GOLD, 118)
-    glow(lamp[0], lamp[1], 150, GOLD, 120)
-    circle(lamp[0], lamp[1], 15, (255, 250, 226))
+    # beam: one bold smooth triangle down to the sleeping boats
+    beam(lamp, (1024, 560), (855, 1024), (255, 178, 44), 158)
+    glow(lamp[0], lamp[1], 215, GOLD, 112)
+    glow(905, 805, 190, GOLD, 46)
+    circle(lamp[0], lamp[1], 30, (255, 250, 226))
 
     # ---- golden belt: chainring -> lamp pulley ----------------------------
-    crank = (375, 858)
-    pulley = (738, 467)
-    for (x1, y1), (x2, y2) in (((408, 836), (760, 452)),
-                               ((344, 824), (716, 438))):
-        line(x1, y1, x2, y2, 19, INK)          # dark outline = contrast
-        line(x1, y1, x2, y2, 12, GOLD_DEEP)
-        line(x1, y1, x2, y2, 5, GOLD)
-    ring(pulley[0], pulley[1], 31, 13, GOLD_DEEP)
-    circle(pulley[0], pulley[1], 8, (52, 66, 88))
+    # The cause-and-effect spine of the joke: thick, dark-outlined,
+    # unmissable even at 96px.
+    crank = (330, 840)
+    pulley = (648, 336)
+    line(pulley[0], pulley[1], tx - 40, lamp[1], 14, (52, 66, 88))
+    for (x1, y1), (x2, y2) in (((364, 861), (675, 354)),
+                               ((296, 819), (621, 320))):
+        line(x1, y1, x2, y2, 24, INK)
+        line(x1, y1, x2, y2, 15, GOLD_DEEP)
+        line(x1, y1, x2, y2, 6, GOLD)
+    ring(pulley[0], pulley[1], 38, 16, GOLD_DEEP)
+    ring(pulley[0], pulley[1], 38, 6, GOLD)
     for ang in (30, 120, 210, 300):
         a = math.radians(ang)
         line(pulley[0], pulley[1],
-             pulley[0] + 24 * math.cos(a), pulley[1] + 24 * math.sin(a),
-             6, GOLD_DEEP)
+             pulley[0] + 28 * math.cos(a), pulley[1] + 28 * math.sin(a),
+             7, GOLD_DEEP)
+    circle(pulley[0], pulley[1], 10, (52, 66, 88))
 
-    # ---- bicycle (big, chunky, thumbnail-first) ---------------------------
-    rear, front = (190, 852), (552, 852)
-    seat, head_tube = (318, 712), (532, 708)
-    poly([(104, 972), (286, 972), (260, 928), (130, 928)], WOOD)
-    line(rear[0], rear[1], 134, 950, 13, (52, 66, 88))
-    line(rear[0], rear[1], 252, 950, 13, (52, 66, 88))
+    # ---- bicycle (chunky, thumbnail-first) --------------------------------
+    rear, front = (175, 845), (500, 845)
+    seat, head_tube = (300, 715), (485, 710)
+    poly([(92, 968), (262, 968), (238, 926), (116, 926)], WOOD)
+    line(rear[0], rear[1], 122, 946, 13, (52, 66, 88))
+    line(rear[0], rear[1], 232, 946, 13, (52, 66, 88))
     for hub in (rear, front):
-        ring(hub[0], hub[1], 108, 20, INK)
-        ring(hub[0], hub[1], 90, 7, CREAM)
+        ring(hub[0], hub[1], 94, 19, INK)
+        ring(hub[0], hub[1], 78, 7, CREAM)
         for k in range(6):
             a = math.radians(k * 60 + 15)
-            line(hub[0], hub[1], hub[0] + 86 * math.cos(a),
-                 hub[1] + 86 * math.sin(a), 5, (180, 198, 214), 210)
-        circle(hub[0], hub[1], 14, GOLD_DEEP)
-    frame = TEAL
-    line(rear[0], rear[1], seat[0], seat[1], 17, frame)
-    line(seat[0], seat[1], head_tube[0], head_tube[1], 17, frame)
-    line(head_tube[0], head_tube[1], crank[0], crank[1], 17, frame)
-    line(seat[0], seat[1], crank[0], crank[1], 17, frame)
-    line(rear[0], rear[1], crank[0], crank[1], 14, frame)
-    line(head_tube[0], head_tube[1], front[0], front[1], 14, frame)
-    ring(crank[0], crank[1], 48, 17, GOLD_DEEP)
-    ring(crank[0], crank[1], 48, 6, GOLD)
-    pedal_up, pedal_dn = (438, 798), (312, 918)
+            line(hub[0], hub[1], hub[0] + 74 * math.cos(a),
+                 hub[1] + 74 * math.sin(a), 5, (180, 198, 214), 210)
+        circle(hub[0], hub[1], 13, GOLD_DEEP)
+    line(rear[0], rear[1], seat[0], seat[1], 16, TEAL)
+    line(seat[0], seat[1], head_tube[0], head_tube[1], 16, TEAL)
+    line(head_tube[0], head_tube[1], crank[0], crank[1], 16, TEAL)
+    line(seat[0], seat[1], crank[0], crank[1], 16, TEAL)
+    line(rear[0], rear[1], crank[0], crank[1], 13, TEAL)
+    line(head_tube[0], head_tube[1], front[0], front[1], 13, TEAL)
+    ring(crank[0], crank[1], 46, 17, GOLD_DEEP)
+    ring(crank[0], crank[1], 46, 6, GOLD)
+    pedal_up, pedal_dn = (392, 786), (268, 894)
     line(crank[0], crank[1], pedal_up[0], pedal_up[1], 12, (52, 66, 88))
     line(crank[0], crank[1], pedal_dn[0], pedal_dn[1], 12, (52, 66, 88))
-    ellipse(seat[0] - 6, seat[1] - 10, 48, 17, (96, 62, 44))
-    line(head_tube[0], head_tube[1], 518, 664, 13, (52, 66, 88))
-    bezier((518, 664), (552, 646), (578, 664), (568, 696), 12, INK)
-    circle(568, 698, 11, WOOD)
+    ellipse(seat[0] - 6, seat[1] - 10, 44, 16, (96, 62, 44))
+    line(head_tube[0], head_tube[1], 472, 668, 13, (52, 66, 88))
+    bezier((472, 668), (504, 652), (528, 670), (518, 700), 12, INK)
+    circle(518, 702, 11, WOOD)
 
-    # ---- GIANT penguin -----------------------------------------------------
-    line(372, 716, pedal_up[0] - 10, pedal_up[1] - 16, 38, PENGUIN)
-    line(296, 736, pedal_dn[0] - 8, pedal_dn[1] - 18, 38, PENGUIN)
-    ellipse(pedal_up[0] + 10, pedal_up[1] - 8, 44, 17, ORANGE, rot=-0.12)
-    ellipse(pedal_dn[0] + 10, pedal_dn[1] - 8, 44, 17, ORANGE, rot=0.08)
-    line(pedal_up[0] - 30, pedal_up[1] + 11, pedal_up[0] + 30,
-         pedal_up[1] + 11, 11, INK)
-    line(pedal_dn[0] - 30, pedal_dn[1] + 11, pedal_dn[0] + 30,
+    # ---- penguin: big and expressive, but no longer swallowing the frame --
+    line(330, 700, pedal_dn[0] - 6, pedal_dn[1] - 18, 36, PENGUIN)
+    ellipse(pedal_dn[0] + 10, pedal_dn[1] - 8, 42, 16, ORANGE, rot=0.08)
+    line(pedal_dn[0] - 28, pedal_dn[1] + 11, pedal_dn[0] + 28,
          pedal_dn[1] + 11, 11, INK)
 
-    poly([(196, 686), (108, 758), (208, 766)], PENGUIN)      # tail
-    ellipse(332, 552, 192, 252, PENGUIN, rot=0.08)           # body
-    circle(364, 306, 148, PENGUIN)                           # head
-    arc(364, 306, 143, -56, 40, 12, GOLD, 170)               # rim light
-    ellipse(376, 616, 116, 162, CREAM, rot=0.07)             # belly
-    ellipse(392, 322, 102, 112, CREAM, rot=0.05)             # face
-    line(386, 730, pedal_up[0] - 10, pedal_up[1] - 16, 36, PENGUIN)
-    ellipse(pedal_up[0] + 10, pedal_up[1] - 8, 44, 17, ORANGE, rot=-0.12)
-    line(pedal_up[0] - 30, pedal_up[1] + 11, pedal_up[0] + 30,
+    poly([(168, 660), (92, 726), (182, 736)], PENGUIN)      # tail
+    ellipse(290, 545, 150, 202, PENGUIN, rot=0.06)           # body
+    circle(320, 325, 112, PENGUIN)                           # head
+    arc(320, 325, 108, -58, 38, 11, GOLD, 175)               # rim light
+    ellipse(305, 602, 92, 132, CREAM, rot=0.06)              # belly
+    ellipse(336, 342, 79, 87, CREAM, rot=0.04)               # face
+    line(352, 706, pedal_up[0] - 8, pedal_up[1] - 16, 35, PENGUIN)
+    ellipse(pedal_up[0] + 10, pedal_up[1] - 8, 42, 16, ORANGE, rot=-0.12)
+    line(pedal_up[0] - 28, pedal_up[1] + 11, pedal_up[0] + 28,
          pedal_up[1] + 11, 11, INK)
+    ellipse(208, 575, 30, 78, PENGUIN_LT, rot=0.32)          # far flipper
 
     # flipper stretched to the grip
-    bezier((440, 540), (516, 580), (552, 628), (572, 688), 44, PENGUIN)
-    ellipse(574, 694, 22, 17, PENGUIN, rot=0.5)
-    bezier((518, 664), (552, 646), (578, 664), (568, 696), 12, INK)
-    circle(568, 698, 11, WOOD)
-    ellipse(262, 596, 36, 92, PENGUIN_LT, rot=0.34)          # far flipper
+    bezier((398, 522), (462, 566), (496, 618), (514, 688), 40, PENGUIN)
+    ellipse(516, 694, 20, 16, PENGUIN, rot=0.5)
+    bezier((472, 668), (504, 652), (528, 670), (518, 700), 12, INK)
+    circle(518, 702, 11, WOOD)
 
-    # scarf: two smooth tapered tails streaming behind + snug band
-    tapered_bezier((252, 452), (150, 420), (84, 446), (40, 402),
-                   52, 20, RED)
-    tapered_bezier((246, 486), (150, 500), (96, 538), (52, 522),
-                   46, 18, RED_DARK)
-    tapered_bezier((252, 452), (150, 420), (84, 446), (40, 402),
-                   16, 7, (244, 116, 98))
-    # fabric stripes + fringe so the tails read as a scarf, not sausages
-    for x, y, dx, dy in ((120, 428, 6, 26), (172, 430, 4, 28),
-                         (118, 512, 10, 24), (176, 498, 6, 26)):
-        line(x, y, x + dx, y + dy, 9, RED_DARK, 200)
-    bezier((262, 434), (330, 486), (420, 492), (472, 448), 44, RED)
-    bezier((262, 424), (330, 472), (420, 478), (472, 438), 10,
+    # scarf: one smooth tail streaming behind + snug band (ties to the
+    # lighthouse red; no nightcap, that gag is saturated)
+    tapered_bezier((228, 448), (148, 402), (88, 452), (40, 414),
+                   46, 13, RED)
+    tapered_bezier((228, 448), (148, 402), (88, 452), (40, 414),
+                   14, 5, (244, 116, 98))
+    for x, y, dx, dy in ((96, 428, 8, 24), (150, 420, 6, 26)):
+        line(x, y, x + dx, y + dy, 8, RED_DARK, 200)
+    bezier((232, 430), (300, 478), (382, 482), (428, 440), 40, RED)
+    bezier((232, 421), (300, 466), (382, 470), (428, 431), 9,
            (244, 116, 98))
-    circle(466, 456, 19, RED_DARK)
+    circle(422, 448, 17, RED_DARK)
 
-    # droopy nightcap, one smooth flop to the left
-    poly([(300, 196), (214, 150), (138, 176), (122, 238), (176, 272),
-          (262, 258), (306, 228)], (62, 96, 160))
-    poly([(252, 282), (300, 176), (398, 140), (484, 216), (492, 276),
-          (372, 258), (272, 296)], (62, 96, 160))
-    poly([(214, 150), (300, 176), (272, 296), (176, 272), (138, 176)],
-         (62, 96, 160))
-    poly([(300, 176), (252, 282), (272, 296), (330, 236), (356, 164)],
-         (48, 76, 130))
-    star(408, 212, 15, 235)
-    star(222, 206, 12, 235)
-    line(288, 290, 486, 270, 38, CREAM)
-    circle(132, 244, 34, CREAM)
-    circle(120, 232, 14, (255, 252, 240))
+    # little head tuft instead of a hat
+    for a0, a1 in ((-118, -64), (-96, -44), (-74, -26)):
+        arc(322, 238, 30, a0, a1, 9, PENGUIN)
 
-    # sleepy face: one big closed eye, heavy lid, huge yawn
-    arc(356, 318, 30, 18, 162, 11, INK)                      # closed eye
-    arc(440, 312, 20, 18, 162, 9, INK)                       # far eye shut
-    circle(322, 362, 20, (240, 150, 130), 150)               # cheek
-    poly([(414, 338), (530, 366), (428, 380)], ORANGE)      # upper beak
-    poly([(422, 390), (518, 380), (436, 424)], ORANGE)      # lower beak
-    ellipse(458, 378, 34, 26, (96, 40, 44), rot=0.08)        # yawn
-    ellipse(462, 392, 21, 11, (232, 120, 128), rot=0.08)
+    # sleepy face turned toward the lamp: closed eyes, huge yawn
+    arc(308, 332, 25, 18, 162, 10, INK)
+    arc(380, 326, 17, 18, 162, 8, INK)
+    circle(282, 372, 17, (240, 150, 130), 150)
+    poly([(368, 348), (472, 374), (380, 388)], ORANGE)      # upper beak
+    poly([(376, 396), (462, 388), (390, 428)], ORANGE)      # lower beak
+    ellipse(412, 384, 30, 23, (96, 40, 44), rot=0.08)        # yawn
+    ellipse(416, 397, 18, 10, (232, 120, 128), rot=0.08)
 
-    for x, y, r in ((552, 330, 14), (592, 282, 20)):
-        ring(x, y, r, 6, (200, 224, 242), 200)
+    for x, y, r in ((478, 292, 12), (512, 250, 17)):
+        ring(x, y, r, 5, (200, 224, 242), 200)
         circle(x - r * 0.35, y - r * 0.35, r * 0.22, (230, 244, 252), 210)
 
+    # warm light streaks on the water inside the beam
+    for x, y, w in ((905, 872, 52), (945, 912, 44), (880, 918, 36),
+                    (960, 862, 30)):
+        ellipse(x, y, w, 5, GOLD, 75)
+
     # ---- sleeping boats in the beam ---------------------------------------
-    boat(908, 838, 0.92, (64, 110, 150))
-    boat(852, 962, 0.66, RED_DARK, flip=True)
+    boat(902, 802, 1.02, (64, 110, 150))
+    boat(862, 948, 0.68, RED_DARK, flip=True)
 
 
 def downscale():
@@ -463,7 +467,7 @@ def downscale():
             i0 = r0 + 6 * x
             i1 = r1 + 6 * x
             j = o + 3 * x
-            d = bayer[y & 1][x & 1] - 1          # -1, 0, 1, 2 -> shift
+            d = bayer[y & 1][x & 1] - 1
             for k in range(3):
                 v = ((buf[i0 + k] + buf[i0 + 3 + k] + buf[i1 + k]
                       + buf[i1 + 3 + k]) >> 2) + (d if k == 2 else d >> 1)
