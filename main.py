@@ -199,9 +199,14 @@ def beam(lamp, top_pt, bot_pt, color, max_alpha):
         if len(xs) < 2:
             continue
         xa, xb = int(min(xs)), int(max(xs))
+        span = max(1, xb - xa)
         for x in range(max(0, xa), min(W - 1, xb) + 1):
             d = math.hypot(x - lx, y - ly) / reach
-            a = max_alpha * max(0.0, 1 - d) ** 0.7
+            # feather both long edges: alpha peaks on the beam axis and
+            # dissolves at the rim, so no hard muddy wedge outline
+            t = (x - xa) / span
+            edge = (4.0 * t * (1.0 - t)) ** 0.38
+            a = max_alpha * max(0.0, 1 - d) ** 0.55 * edge
             if a >= 1:
                 _blend(x, y, color, int(a))
 
@@ -247,6 +252,11 @@ def boat(cx, cy, scale, hull, flip=False):
           (cx - 6 * f * s, cy - 14 * s)], (236, 218, 184))
     for k in range(4):                                       # blanket hem
         circle(cx + (16 + 15 * k) * f * s, cy - 15 * s, 8 * s, CREAM)
+    # blanket stripe + soft outline so the sail holds against the beam
+    line(cx + 10 * f * s, cy - 34 * s, cx + 60 * f * s, cy - 34 * s,
+         8 * s, (240, 150, 130), 190)
+    line(cx + 6 * f * s, cy - 108 * s, cx + 70 * f * s, cy - 16 * s,
+         4 * s, (196, 164, 120), 200)
     poly([(cx, cy - 112 * s), (cx + 30 * f * s, cy - 102 * s),
           (cx, cy - 94 * s)], RED)                           # pennant
     # hull
@@ -256,6 +266,9 @@ def boat(cx, cy, scale, hull, flip=False):
           (cx + 74 * s, cy - 2 * s), (cx - 74 * s, cy - 2 * s)], CREAM)
     arc(cx + 30 * f * s, cy + 4 * s, 15 * s, 15, 165, 7 * s, INK)
     circle(cx + 54 * f * s, cy + 15 * s, 9 * s, (240, 150, 130), 175)
+    for dx, w in ((-52, 30), (8, 38), (62, 26)):            # sleepy ripples
+        ellipse(cx + dx * s, cy + 52 * s, w * s, 4.5 * s,
+                (190, 225, 230), 95)
 
 
 
@@ -281,8 +294,16 @@ def draw():
     # sleepy full moon, top-left, clear of both heroes
     glow(92, 102, 78, CREAM, 42)
     circle(92, 102, 32, CREAM)
+    circle(108, 84, 6, (232, 216, 182), 160)         # crater
+    circle(70, 88, 4, (232, 216, 182), 140)
     arc(92, 100, 13, 18, 162, 5, (150, 132, 96))
     circle(74, 116, 7, (240, 180, 150), 140)
+    # two low sleepy clouds, kept clear of the heroes
+    for cx, cy, s in ((468, 96, 1.0), (872, 168, 0.8)):
+        for dx, dy, r in ((-46, 8, 26), (0, -6, 34), (48, 8, 26)):
+            ellipse(cx + dx * s, cy + dy * s, r * s, r * 0.52 * s,
+                    (38, 62, 98), 95)
+        ellipse(cx, cy + 12 * s, 72 * s, 15 * s, (38, 62, 98), 95)
 
     # pale halo so the dark penguin reads against the navy
     glow(295, 500, 400, (140, 185, 228), 66, ry_scale=1.1)
@@ -297,6 +318,8 @@ def draw():
           (605, 1024)], ROCK)
     poly([(0, 892), (220, 852), (520, 876), (625, 940), (500, 968),
           (180, 962), (0, 946)], ROCK_LT)
+    for x, y, r in ((84, 928, 13), (548, 922, 16), (452, 946, 10)):
+        ellipse(x, y, r, r * 0.45, (84, 106, 132), 200)
     ellipse(730, 782, 158, 76, ROCK)                 # lighthouse island
     ellipse(730, 756, 142, 52, ROCK_LT)
     for x, y, w in ((600, 828, 44), (862, 834, 46), (730, 858, 56)):
@@ -312,9 +335,12 @@ def draw():
         poly([(tx - half(y0), y0), (tx + half(y0), y0),
               (tx + half(y1), y1), (tx - half(y1), y1)], c)
     poly([(tx + 16, top_y), (tx + half(top_y), top_y),
-          (tx + half(bot_y), bot_y), (tx + 20, bot_y)], GOLD, 34)
+          (tx + half(bot_y), bot_y), (tx + 20, bot_y)], GOLD, 26)
     poly([(tx - half(top_y), top_y), (tx - 18, top_y),
-          (tx - 24, bot_y), (tx - half(bot_y), bot_y)], INK, 36)
+          (tx - 24, bot_y), (tx - half(bot_y), bot_y)], INK, 26)
+    # soft cylindrical shading: a pale centre column, no hard bands
+    poly([(tx - 14, top_y), (tx + 14, top_y), (tx + 18, bot_y),
+          (tx - 18, bot_y)], (255, 252, 240), 30)
     ring(tx, 536, 19, 7, INK)                        # lit window
     circle(tx, 536, 15, GOLD)
     poly([(tx - 23, 762), (tx - 23, 706), (tx, 686), (tx + 23, 706),
@@ -333,13 +359,20 @@ def draw():
     line(tx, 300, tx, 372, 6, (52, 66, 88))
     poly([(tx - 76, 296), (tx + 76, 296), (tx, 202)], RED_DARK)
     poly([(tx, 202), (tx + 76, 296), (tx + 20, 296)], RED)
+    line(tx, 206, tx + 70, 292, 5, (255, 170, 120), 150)   # roof rim
+    line(tx - 76, 296, tx + 76, 296, 7, (120, 34, 34))     # eaves shadow
     circle(tx, 194, 9, GOLD)
+    circle(tx - 3, 191, 3, (255, 250, 220))
 
-    # beam: one bold smooth triangle down to the sleeping boats
-    beam(lamp, (1024, 560), (855, 1024), (255, 178, 44), 158)
-    glow(lamp[0], lamp[1], 215, GOLD, 112)
-    glow(905, 805, 190, GOLD, 46)
-    circle(lamp[0], lamp[1], 30, (255, 250, 226))
+    # beam: feather-edged warm cone down to the sleeping boats, with a
+    # brighter core so the light path reads at thumbnail size without a
+    # hard-edged olive wedge
+    beam(lamp, (1024, 545), (845, 1024), (255, 190, 72), 132)
+    beam(lamp, (1024, 640), (905, 1024), (255, 214, 110), 92)
+    glow(lamp[0], lamp[1], 225, GOLD, 118)
+    glow(905, 805, 190, GOLD, 52)
+    circle(lamp[0], lamp[1], 31, (255, 252, 232))
+    circle(lamp[0], lamp[1], 19, (255, 255, 246))
 
     # ---- golden belt: chainring -> lamp pulley ----------------------------
     # The cause-and-effect spine of the joke: thick, dark-outlined,
@@ -347,11 +380,23 @@ def draw():
     crank = (330, 840)
     pulley = (648, 336)
     line(pulley[0], pulley[1], tx - 40, lamp[1], 14, (52, 66, 88))
+    line(pulley[0], pulley[1] + 26, tx - 52, 380, 9, (52, 66, 88))
     for (x1, y1), (x2, y2) in (((364, 861), (675, 354)),
                                ((296, 819), (621, 320))):
         line(x1, y1, x2, y2, 24, INK)
         line(x1, y1, x2, y2, 15, GOLD_DEEP)
         line(x1, y1, x2, y2, 6, GOLD)
+    # dark tread dashes marching up the belt: it is MOVING, driven by pedals
+    for (x1, y1), (x2, y2) in (((364, 861), (675, 354)),
+                               ((296, 819), (621, 320))):
+        dx, dy = x2 - x1, y2 - y1
+        ln = math.hypot(dx, dy)
+        nx, ny = -dy / ln, dx / ln
+        for k in range(1, 9):
+            t = k / 9
+            cx, cy = x1 + dx * t, y1 + dy * t
+            line(cx - nx * 6, cy - ny * 6, cx + nx * 6, cy + ny * 6,
+                 5, (146, 96, 26), 220)
     ring(pulley[0], pulley[1], 38, 16, GOLD_DEEP)
     ring(pulley[0], pulley[1], 38, 6, GOLD)
     for ang in (30, 120, 210, 300):
@@ -408,9 +453,18 @@ def draw():
     line(pedal_up[0] - 28, pedal_up[1] + 11, pedal_up[0] + 28,
          pedal_up[1] + 11, 11, INK)
     ellipse(208, 575, 30, 78, PENGUIN_LT, rot=0.32)          # far flipper
+    ellipse(198, 560, 13, 52, (74, 98, 126), rot=0.32)       # its sheen
 
-    # flipper stretched to the grip
-    bezier((398, 522), (462, 566), (496, 618), (514, 688), 40, PENGUIN)
+    # chainring redrawn over the legs so the belt's origin is unmissable:
+    # belt ends land exactly on this gold ring the feet are turning
+    ring(crank[0], crank[1], 46, 17, GOLD_DEEP)
+    ring(crank[0], crank[1], 46, 6, GOLD)
+    circle(crank[0], crank[1], 12, (52, 66, 88))
+    circle(crank[0], crank[1], 5, GOLD)
+
+    # flipper stretched to the grip, tapered like a real flipper
+    tapered_bezier((398, 522), (462, 566), (496, 618), (514, 688),
+                   46, 27, PENGUIN)
     ellipse(516, 694, 20, 16, PENGUIN, rot=0.5)
     bezier((472, 668), (504, 652), (528, 670), (518, 700), 12, INK)
     circle(518, 702, 11, WOOD)
@@ -423,27 +477,39 @@ def draw():
                    14, 5, (244, 116, 98))
     for x, y, dx, dy in ((96, 428, 8, 24), (150, 420, 6, 26)):
         line(x, y, x + dx, y + dy, 8, RED_DARK, 200)
+    # cream knit stripes so the tail reads as a scarf, not a sausage
+    for x, y, dx, dy in ((72, 426, 3, 17), (122, 418, 4, 19),
+                         (182, 430, 3, 20)):
+        line(x, y, x + dx, y + dy, 7, CREAM, 215)
     bezier((232, 430), (300, 478), (382, 482), (428, 440), 40, RED)
     bezier((232, 421), (300, 466), (382, 470), (428, 431), 9,
            (244, 116, 98))
+    for x, y in ((292, 458), (348, 464)):
+        line(x, y - 14, x + 4, y + 14, 7, CREAM, 200)
     circle(422, 448, 17, RED_DARK)
+    circle(417, 443, 6, (244, 116, 98))
 
-    # little head tuft instead of a hat
-    for a0, a1 in ((-118, -64), (-96, -44), (-74, -26)):
-        arc(322, 238, 30, a0, a1, 9, PENGUIN)
+    # little head tuft instead of a hat, rim-lit so it shows on the navy
+    for cx in (298, 320, 342):
+        arc(cx, 234, 17, 195, 335, 8, PENGUIN_LT)
 
     # sleepy face turned toward the lamp: closed eyes, huge yawn
     arc(308, 332, 25, 18, 162, 10, INK)
     arc(380, 326, 17, 18, 162, 8, INK)
+    arc(308, 306, 22, 200, 330, 6, (120, 104, 84), 170)     # sleepy brows
+    arc(380, 302, 15, 205, 330, 5, (120, 104, 84), 170)
     circle(282, 372, 17, (240, 150, 130), 150)
-    poly([(368, 348), (472, 374), (380, 388)], ORANGE)      # upper beak
-    poly([(376, 396), (462, 388), (390, 428)], ORANGE)      # lower beak
-    ellipse(412, 384, 30, 23, (96, 40, 44), rot=0.08)        # yawn
-    ellipse(416, 397, 18, 10, (232, 120, 128), rot=0.08)
+    # shorter, rounder beak opened in a huge yawn toward the lamp
+    poly([(366, 346), (452, 366), (456, 378), (378, 390)], ORANGE)
+    poly([(376, 396), (446, 390), (392, 426)], (240, 128, 44))
+    line(374, 356, 442, 372, 6, (255, 196, 110), 200)       # beak sheen
+    ellipse(406, 385, 29, 22, (96, 40, 44), rot=0.08)        # yawn
+    ellipse(410, 398, 17, 9, (232, 120, 128), rot=0.08)
 
-    for x, y, r in ((478, 292, 12), (512, 250, 17)):
-        ring(x, y, r, 5, (200, 224, 242), 200)
-        circle(x - r * 0.35, y - r * 0.35, r * 0.22, (230, 244, 252), 210)
+    # soft sleep bubbles drifting from the yawn (filled, not wire rings)
+    for x, y, r in ((474, 296, 11), (506, 256, 16), (540, 214, 10)):
+        circle(x, y, r, (196, 222, 244), 105)
+        circle(x - r * 0.35, y - r * 0.35, r * 0.28, (240, 250, 255), 220)
 
     # warm light streaks on the water inside the beam
     for x, y, w in ((905, 872, 52), (945, 912, 44), (880, 918, 36),
